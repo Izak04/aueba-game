@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUEBA — Criador de personagem</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0f172a; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); height: 100%; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; } }
+  .stage { position: relative; background: radial-gradient(ellipse at 50% 30%, #bfe6ff, #7cc4f2 70%); min-height: 360px; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #view:active { cursor: grabbing; }
+  .title { position: absolute; left: 18px; top: 14px; pointer-events: none; }
+  .title h1 { margin: 0; font-size: 30px; color: #0f172a; letter-spacing: .5px; }
+  .title h1 span { color: #ff7a00; }
+  .title p { margin: 2px 0 0; color: #1e3a5f; font-weight: 600; }
+  .stagebar { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill { background: #0f172acc; color: #fff; border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  .pill.on { background: #ff7a00; }
+  #tris { margin-left: auto; background: #0f172a99; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .panel { overflow: auto; padding: 18px 20px 28px; background: #111c33; border-left: 2px solid #2b3f6b; }
+  section { margin-bottom: 18px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: #ffb366; margin: 0 0 8px; }
+  h3 { font-size: 13px; color: #9fb2d9; margin: 10px 0 6px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ch { background: #0b1426; color: #cfe0ff; border: 2px solid #2b3f6b; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .ch.sel { border-color: #ff7a00; color: #fff; background: #2a1a08; }
+  .sw { width: 32px; height: 32px; border-radius: 9px; border: 3px solid #0b1426; outline: 2px solid #2b3f6b; cursor: pointer; }
+  .sw.sel { outline: 3px solid #ff7a00; }
+  .faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .face { background: #0b1426; border: 2px solid #2b3f6b; border-radius: 12px; padding: 6px 4px 4px; cursor: pointer; color: #cfe0ff; }
+  .face.sel { border-color: #ff7a00; background: #2a1a08; }
+  .face canvas { width: 100%; height: auto; display: block; }
+  .face small { display: block; font-size: 11px; margin-top: 2px; }
+  input[type=number] { width: 90px; background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 10px; padding: 7px 10px; font: inherit; }
+  .note { background: #0b1426; border: 1px solid #2b3f6b; border-radius: 12px; padding: 10px 12px; color: #9fb2d9; font-size: 13px; line-height: 1.5; }
+  code { color: #ffb366; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="view"></canvas>
+    <div class="title"><h1><a href="/" style="text-decoration:none;color:inherit"><span>AUEBA</span></a></h1><p>Criador de personagem · protótipo</p><div id="contaSlot" style="margin-top:8px"></div></div>
+    <div class="stagebar">
+      <button class="pill" id="random">🎲 Sortear</button>
+      <button class="pill" id="group">👥 Ver um grupo</button>
+      <button class="pill on" id="spin">🔄 Girar</button>
+      <span id="tris"></span>
+    </div>
+  </div>
+  <div class="panel">
+    <section><h2>Tipo</h2><div class="row" id="gender"></div></section>
+    <section><h2>Rosto</h2><div class="faces" id="faces"></div><h3>Detalhes</h3><div class="row" id="details"></div></section>
+    <section><h2>Pele</h2><div class="row" id="skins"></div></section>
+    <section><h2>Capacete</h2>
+      <h3>Cor do capacete</h3><div class="row" id="helmet"></div>
+      <h3>Lente dos óculos (translúcida)</h3><div class="row" id="lens"></div>
+    </section>
+    <section><h2>Cabelo</h2><p class="note" style="margin:0 0 8px">As meninas usam um <b>rabo de cavalo</b> saindo por trás do capacete. Nos meninos o cabelo aparece só na nuca.</p><div class="row" id="hairColors"></div></section>
+    <section><h2>Roupa de paintball</h2>
+      <h3>Cor principal (camisa e mangas)</h3><div class="row" id="primary"></div>
+      <h3>Cor secundária (calça, colete e proteções)</h3><div class="row" id="secondary"></div>
+      <h3>Estampa</h3><div class="row" id="pattern"></div>
+      <h3>Número nas costas</h3><input id="number" type="number" min="0" max="99">
+    </section>
+    <section><h2>Equipamento</h2>
+      <h3>Mochila</h3><div class="row" id="pack"></div>
+    </section>
+    <section><h2>Pose</h2><div class="row" id="pose"></div></section>
+    <div class="note">💡 <b>Em salas com times:</b> a roupa e o capacete são os do seu time. Rosto, pele, cabelo, lente e número continuam sendo seus.</div>
+  </div>
+</div>
+<script type="module" src="personagem-app.js"></script>
+<script type="module" src="/conta.js"></script>
+</body>
+</html>

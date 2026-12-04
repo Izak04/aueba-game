@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convite — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+</head>
+<body class="centro">
+<a class="ir-inicio" href="/">🏠 Início</a>
+<div class="cartao">
+  <h1><a href="/">AUEBA</a></h1>
+  <p id="carregando" class="sub">Conferindo o convite...</p>
+
+  <div id="invalido" class="escondido">
+    <p class="msg" id="erroConvite"></p>
+    <p class="nota">Já tem conta? <a href="/entrar">Entre aqui</a>.<br>Sem convite, dá para <a href="/testar">jogar sem cadastro</a>.<br><a href="/">← Voltar para o início</a></p>
+  </div>
+
+  <form id="f" class="escondido" novalidate>
+    <p class="sub"><b id="quem"></b> convidou você para a tropa AUEBA! Crie sua conta para jogar.</p>
+    <p id="jaEntrou" class="caixa escondido" style="margin-bottom:6px">Você já entrou numa conta neste navegador. Se criar outra, a atual será trocada pela nova.</p>
+    <label for="apelido">Apelido <small>(como os outros vão ver você: 3 a 16 letras, números ou _)</small></label>
+    <input id="apelido" type="text" autocomplete="nickname" maxlength="16" required>
+    <label for="email">E-mail <small>(só para entrar e recuperar a senha; ninguém vê)</small></label>
+    <input id="email" type="email" autocomplete="email" maxlength="254" required>
+    <label for="senha">Senha <small>(pelo menos 8 caracteres)</small></label>
+    <input id="senha" type="password" autocomplete="new-password" maxlength="200" required>
+    <label for="senha2">Repita a senha</label>
+    <input id="senha2" type="password" autocomplete="new-password" maxlength="200" required>
+    <label class="check"><input id="aceite" type="checkbox">
+      <span>Li e aceito os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.
+      Se você tem menos de 18 anos, leia junto com o seu pai, mãe ou responsável.</span></label>
+    <button id="b" class="cheio">Criar minha conta</button>
+    <div id="msg" class="msg" role="alert"></div>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const codigo = decodeURIComponent(location.pathname.split('/')[2] || '');
+(async () => {
+  let r, j;
+  try { r = await fetch('/api/convite/' + encodeURIComponent(codigo)); j = await r.json(); } catch { j = { error: 'Sem conexão com o servidor.' }; }
+  $('carregando').classList.add('escondido');
+  if (!j.ok) { $('erroConvite').textContent = j.error || 'Convite inválido.'; $('invalido').classList.remove('escondido'); return; }
+  $('quem').textContent = j.convidadoPor;
+  if (j.jaEntrou) $('jaEntrou').classList.remove('escondido');
+  $('f').classList.remove('escondido');
+  $('apelido').focus();
+})();
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('msg'); msg.textContent = '';
+  if ($('senha').value.length < 8) { msg.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return $('senha').focus(); }
+  if ($('senha').value !== $('senha2').value) { msg.textContent = 'As duas senhas não são iguais.'; return $('senha2').focus(); }
+  if (!$('aceite').checked) { msg.textContent = 'Para criar a conta, marque que aceita os Termos de Uso e a Política de Privacidade.'; return; }
+  $('b').disabled = true;
+  try {
+    const r = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codigo, apelido: $('apelido').value.trim(), email: $('email').value.trim(), senha: $('senha').value, aceite: true }) });
+    const j = await r.json();
+    if (j.ok) { msg.className = 'msg boa'; msg.textContent = `Boas-vindas à tropa, ${j.apelido}! Agora monte o seu personagem...`; setTimeout(() => { location.href = '/personagem?jogo=1'; }, 1200); return; }
+    msg.textContent = j.error || 'Não deu certo.';
+  } catch { msg.textContent = 'Sem conexão com o servidor.'; }
+  $('b').disabled = false;
+};
+</script>
+</body>
+</html>

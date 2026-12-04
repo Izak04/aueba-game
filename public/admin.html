@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do administrador — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0f172a; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #0b1222; border-bottom: 2px solid #2b3f6b; height: 56px; }
+  header h1 { font-size: 20px; margin: 0 18px 0 0; white-space: nowrap; flex-shrink: 0; }
+  header h1 span { color: #ff7a00; }
+  .tab { white-space: nowrap; background: transparent; color: #9fb2d9; border: 0; border-bottom: 4px solid transparent; padding: 16px 12px 12px; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .tab.on { color: #fff; border-bottom-color: #ff7a00; }
+  .hidden { display: none !important; }
+  #pConfig { padding: 20px; max-width: 1150px; margin: 0 auto; height: calc(100% - 56px); overflow: auto; }
+  #pEditor { height: calc(100% - 56px); }
+  #pJogadores, #pDenuncias { padding: 20px; max-width: 1150px; margin: 0 auto; height: calc(100% - 56px); overflow: auto; }
+  .bolha { background: #b91c1c; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: 4px; }
+  .sit { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+  .sit.ok { background: #14532d; color: #bbf7d0; } .sit.susp { background: #78350f; color: #fde68a; } .sit.ban { background: #7f1d1d; color: #fecaca; }
+  .sit.adm { background: #1e3a8a; color: #bfdbfe; }
+  a.lk { color: #ffb366; cursor: pointer; text-decoration: underline; }
+  #ficha { position: fixed; inset: 0; background: #000b; display: flex; align-items: flex-start; justify-content: center; padding: 30px 16px; overflow: auto; z-index: 20; }
+  #ficha .card { width: min(760px, 100%); margin: 0; }
+  #ficha h3 { margin: 18px 0 6px; font-size: 16px; color: #cfe0ff; }
+  .acoes { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; background: #0b1426; border: 2px solid #2b3f6b; border-radius: 12px; padding: 12px; }
+  .acoes label { margin: 0; }
+  #pConvites { padding: 20px; max-width: 1150px; margin: 0 auto; height: calc(100% - 56px); overflow: auto; }
+  .estado { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+  .estado.pendente { background: #78350f; color: #fde68a; } .estado.usado { background: #14532d; color: #bbf7d0; }
+  .estado.vencido, .estado.cancelado { background: #334155; color: #cbd5e1; }
+  #pEditor iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .card { background: #111c33; border: 2px solid #2b3f6b; border-radius: 16px; padding: 18px 20px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 20px; }
+  label { display: block; font-weight: 600; color: #cfe0ff; margin: 10px 0 5px; }
+  input, select { width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; border-radius: 10px; border: 2px solid #2b3f6b; background: #0b1426; color: #fff; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin-top: 10px; }
+  .tcard { background: #0b1426; border: 2px solid #2b3f6b; border-left: 10px solid var(--tc); border-radius: 12px; padding: 10px; }
+  .tcard input { margin-bottom: 6px; }
+  .tcard .uni { display: grid; grid-template-columns: auto 1fr 22px; gap: 4px 8px; align-items: center; font-size: 13px; color: #9fb2d9; }
+  .tcard select { padding: 5px 8px; font-size: 14px; }
+  .tcard .dot { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #ffffff33; }
+  .tcard .mini { display: flex; gap: 4px; margin-top: 8px; height: 16px; border-radius: 6px; overflow: hidden; }
+  .tcard .mini i { flex: 1; }
+  .btn { white-space: nowrap; background: #334155; color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.main { background: #ff7a00; }
+  .btn.red { background: #b91c1c; }
+  #msg { margin-left: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: #9fb2d9; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #ffffff22; }
+  td { padding: 8px; border-bottom: 1px solid #ffffff11; vertical-align: top; }
+  .addr { font-size: 22px; font-weight: 800; color: #ffb366; user-select: all; }
+  .muted { color: #9fb2d9; }
+  .mapcard { display: flex; justify-content: space-between; align-items: center; background: #0b1426; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 title="Painel do administrador"><a href="/" title="Voltar para o início" style="color:inherit;text-decoration:none">🏠 <span>AUEBA</span></a></h1>
+  <button class="tab on" data-tab="pConfig">⚙️ Configurações do jogo</button>
+  <button class="tab" data-tab="pJogadores">👥 Jogadores</button>
+  <button class="tab" data-tab="pDenuncias">🚩 Denúncias <span id="nDen" class="bolha hidden"></span></button>
+  <button class="tab" data-tab="pConvites">✉️ Convites</button>
+  <button class="tab" data-tab="pEditor">🧱 Editor de mapas</button>
+  <button class="btn" id="bSair" style="margin-left:auto">Sair</button>
+</header>
+
+<div id="pConfig">
+  <div class="card">
+    <h2>📡 Endereço para os jogadores</h2>
+    <div id="addrs" class="muted">Carregando...</div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h2>➕ Criar sala</h2>
+      <label for="cName">Nome da sala</label>
+      <input id="cName" maxlength="20" placeholder="turma-a">
+      <label for="cMap">Mapa</label>
+      <select id="cMap"></select>
+      <div class="row3">
+        <div><label for="cTeams">Modo</label>
+          <select id="cTeams"><option value="0">Todos contra todos</option><option value="2" selected>2 times</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
+        <div><label for="cMin">Tempo da rodada (min)</label><input id="cMin" type="number" min="1" max="120" value="30"></div>
+        <div><label>&nbsp;</label><button class="btn main" id="cBtn" style="width:100%">Criar sala</button></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:12px"><input type="checkbox" id="cSenha" style="width:auto"> 🔒 Sala com senha <span class="muted" style="font-weight:400">(o jogo cria uma senha fácil de ditar; ela aparece na lista de salas abertas)</span></label>
+      <p id="uniHelp" class="muted" style="margin:12px 0 0">Nome e <b>uniforme de cada time</b>. Nas partidas com times, todos do time usam essa roupa e esse capacete; o rosto, a pele, o cabelo e o número continuam sendo de cada jogador.</p>
+      <div class="teams" id="cTeamNames"></div>
+      <p id="msg"></p>
+    </div>
+    <div class="card">
+      <h2>🗺️ Mapas disponíveis</h2>
+      <div id="maps"></div>
+      <p class="muted" style="margin-bottom:0">Crie e edite mapas na aba <b>🧱 Editor de mapas</b>. Depois de salvar, eles aparecem aqui e na escolha de mapa da sala.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🎮 Salas abertas</h2>
+    <div id="rooms" class="muted">Nenhuma sala aberta.</div>
+  </div>
+</div>
+
+<div id="pEditor" class="hidden"></div>
+
+<div id="pJogadores" class="hidden">
+  <div class="card">
+    <h2>👥 Jogadores</h2>
+    <div style="display:flex;gap:8px"><input id="jBusca" placeholder="Buscar por apelido ou e-mail" autocomplete="off"><button class="btn" id="jBuscar">Buscar</button></div>
+    <div id="jLista" class="muted" style="margin-top:12px">Carregando...</div>
+  </div>
+</div>
+
+<div id="pDenuncias" class="hidden">
+  <div class="card">
+    <h2>🚩 Denúncias</h2>
+    <p class="muted" style="margin-top:0">Os jogadores denunciam pelo jogo. Veja a ficha de quem foi denunciado, decida se pune e marque a denúncia como resolvida.</p>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="dTodas" style="width:auto"> Mostrar também as resolvidas</label>
+    <div id="dLista" class="muted" style="margin-top:12px">Carregando...</div>
+  </div>
+</div>
+
+<div id="ficha" class="hidden"><div class="card" id="fichaCorpo"></div></div>
+
+<div id="pConvites" class="hidden">
+  <div class="card">
+    <h2>✉️ Gerar convite</h2>
+    <p class="muted" style="margin-top:0">Como administrador, você tem convites ilimitados. Cada link vale 7 dias e serve para uma pessoa. Guarde o link ao gerar: ele não aparece de novo.</p>
+    <button class="btn main" id="cvGerar">Gerar convite</button>
+    <div id="cvNovo" class="hidden" style="margin-top:12px">
+      <div style="display:flex;gap:8px"><input id="cvLink" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:14px"><button class="btn" id="cvCopiar">Copiar</button></div>
+    </div>
+    <p id="cvMsg"></p>
+  </div>
+  <div class="card">
+    <h2>🌳 Quem convidou quem</h2>
+    <div id="cvLista" class="muted">Carregando...</div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const hex = n => '#' + Number(n).toString(16).padStart(6, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { TEAM_PRESETS, SUIT_COLORS, SUIT_COLOR_NAMES, PATTERN_IDS, PATTERN_NAMES } from '/shared/game-data.js';
+
+// Sessão vencida: volta para a tela de senha
+const _fetch = window.fetch;
+window.fetch = async (...a) => { const r = await _fetch(...a); if (r.status === 401) location.href = '/admin'; return r; };
+$('bSair').onclick = async () => { await _fetch('/api/sair', { method: 'POST' }); location.href = '/admin'; };
+
+// Abas
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  for (const id of ['pConfig', 'pEditor', 'pConvites', 'pJogadores', 'pDenuncias']) $(id).classList.toggle('hidden', id !== b.dataset.tab);
+  if (b.dataset.tab === 'pJogadores') carregarJogadores();
+  if (b.dataset.tab === 'pDenuncias') carregarDenuncias();
+  if (b.dataset.tab === 'pConvites') carregarConvites();
+  if (b.dataset.tab === 'pEditor' && !$('pEditor').firstChild) {
+    const f = document.createElement('iframe'); f.src = '/editor.html'; f.allow = 'pointer-lock'; $('pEditor').appendChild(f);
+  }
+  if (b.dataset.tab === 'pConfig') loadMaps();
+});
+
+// Endereços
+fetch('/api/admin/info').then(r => r.json()).then(i => {
+  $('bSair').classList.toggle('hidden', !i.senha);
+  if (i.conta) $('bSair').textContent = `Sair (${i.conta})`;
+  $('addrs').innerHTML = i.addresses.length
+    ? 'Os jogadores abrem no navegador: ' + i.addresses.map(a => `<div class="addr">${esc(a)}</div>`).join('') + (i.addresses.length > 1 ? '<p class="muted" style="margin-bottom:0">Se aparecerem vários, use o da rede em que os jogadores estão.</p>' : '')
+    : 'Nenhuma rede encontrada.';
+});
+
+// Times e uniformes
+const colorOpts = (sel) => SUIT_COLORS.map((c, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${SUIT_COLOR_NAMES[i]}</option>`).join('');
+function readTeams() {
+  return [...$('cTeamNames').querySelectorAll('.tcard')].map(c => ({
+    name: c.querySelector('input').value,
+    uniform: { primary: +c.querySelector('[data-k=primary]').value, secondary: +c.querySelector('[data-k=secondary]').value,
+      pattern: c.querySelector('[data-k=pattern]').value, helmet: +c.querySelector('[data-k=helmet]').value } }));
+}
+function paintCard(c) {
+  for (const sel of c.querySelectorAll('select[data-k]')) if (sel.dataset.k !== 'pattern') sel.nextElementSibling.style.background = hex(SUIT_COLORS[+sel.value]);
+  const u = { p: +c.querySelector('[data-k=primary]').value, s: +c.querySelector('[data-k=secondary]').value, h: +c.querySelector('[data-k=helmet]').value };
+  c.querySelector('.mini').innerHTML = `<i title="capacete" style="background:${hex(SUIT_COLORS[u.h])}"></i><i title="camisa" style="background:${hex(SUIT_COLORS[u.p])}"></i><i title="calça" style="background:${hex(SUIT_COLORS[u.s])}"></i>`;
+}
+function drawTeams() {
+  const n = Number($('cTeams').value), el = $('cTeamNames');
+  const old = readTeams();
+  el.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const P = TEAM_PRESETS[i], o = old[i] || { name: P.name, uniform: P.uniform };
+    const c = document.createElement('div'); c.className = 'tcard'; c.style.setProperty('--tc', hex(P.color));
+    c.innerHTML = `<input maxlength="16">
+      <div class="uni">
+        <span>Camisa</span><select data-k="primary">${colorOpts(o.uniform.primary)}</select><span class="dot"></span>
+        <span>Calça e colete</span><select data-k="secondary">${colorOpts(o.uniform.secondary)}</select><span class="dot"></span>
+        <span>Capacete</span><select data-k="helmet">${colorOpts(o.uniform.helmet)}</select><span class="dot"></span>
+        <span>Estampa</span><select data-k="pattern">${PATTERN_IDS.map((p, k) => `<option value="${p}"${p === o.uniform.pattern ? ' selected' : ''}>${PATTERN_NAMES[k]}</option>`).join('')}</select><span></span>
+      </div><div class="mini"></div>`;
+    c.querySelector('input').value = o.name;
+    c.querySelectorAll('select').forEach(sel => sel.onchange = () => paintCard(c));
+    el.appendChild(c); paintCard(c);
+  }
+  $('uniHelp').style.display = n ? '' : 'none';
+}
+$('cTeams').onchange = drawTeams; drawTeams();
+
+// Mapas
+async function loadMaps() {
+  const list = await (await fetch('/api/maps', { cache: 'no-store' })).json();
+  const cur = $('cMap').value;
+  $('cMap').innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${m.sx} × ${m.sz})</option>`).join('');
+  if (cur && list.some(m => m.id === cur)) $('cMap').value = cur;
+  $('maps').innerHTML = list.map(m => `<div class="mapcard"><span>🗺️ <b>${esc(m.name)}</b> <span class="muted">${m.sx} × ${m.sz}${m.id === 'classic' ? ' · arena original' : ''}</span></span></div>`).join('');
+}
+loadMaps();
+
+$('cBtn').onclick = async () => {
+  const body = { name: $('cName').value, map: $('cMap').value, teams: Number($('cTeams').value), minutes: Number($('cMin').value), senha: $('cSenha').checked,
+    teamNames: readTeams().map(t => t.name), uniforms: readTeams().map(t => t.uniform) };
+  const r = await (await fetch('/api/admin/room', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  $('msg').style.color = r.ok ? '#86efac' : '#fca5a5';
+  $('msg').textContent = r.ok ? `✅ Sala "${r.room.name}" criada com o mapa ${r.room.map}.${r.room.senha ? ' Senha: ' + r.room.senha + '.' : ''} Os jogadores já podem entrar.` : (r.error || 'Erro');
+  if (r.ok) { $('cName').value = ''; loadRooms(); }
+};
+
+// Salas
+async function loadRooms() {
+  const list = await (await fetch('/api/rooms', { cache: 'no-store' })).json();
+  if (!list.length) { $('rooms').innerHTML = '<span class="muted">Nenhuma sala aberta.</span>'; return; }
+  $('rooms').innerHTML = `<table><tr><th>Sala</th><th>Mapa</th><th>Modo</th><th>Jogadores</th><th></th></tr>` + list.map(r => `
+    <tr><td><b>${r.lock ? '🔒 ' : ''}${esc(r.name)}</b><br><span class="muted">${r.minutes} min por rodada · ${r.dono ? 'de ' + esc(r.dono) : 'sala oficial'}${r.senha ? ' · senha <b style="color:#fde68a">' + esc(r.senha) + '</b>' : ''}</span></td>
+    <td>${esc(r.map)}</td>
+    <td>${r.teams.length ? r.teams.map(t => `<span style="color:${hex(t.color)}">${esc(t.name)} (${t.count})</span>`).join(' × ') : 'Todos contra todos'}</td>
+    <td>${r.players}/${r.max}<br><span class="muted">${r.list.map(p => esc(p.name)).join(', ')}</span></td>
+    <td><button class="btn red" data-close="${esc(r.name)}">Fechar sala</button></td></tr>`).join('') + '</table>';
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Fechar a sala "${b.dataset.close}"? Os jogadores nela voltam para a tela inicial.`)) return;
+    await fetch('/api/admin/close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: b.dataset.close }) });
+    loadRooms();
+  });
+}
+loadRooms(); setInterval(loadRooms, 3000);
+
+// Convites
+const NOMES_ESTADO = { pendente: 'Esperando', usado: 'Usado', vencido: 'Venceu', cancelado: 'Cancelado' };
+const dataCurta = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+async function carregarConvites() {
+  const l = await (await fetch('/api/admin/convites', { cache: 'no-store' })).json();
+  if (!l.length) { $('cvLista').textContent = 'Nenhum convite gerado ainda.'; return; }
+  $('cvLista').innerHTML = `<table><tr><th>Gerado em</th><th>Quem convidou</th><th>Situação</th><th>Quem entrou</th></tr>` + l.map(c => `
+    <tr><td>${dataCurta(c.criado)}</td><td>${esc(c.autor)}</td>
+    <td><span class="estado ${c.estado}">${NOMES_ESTADO[c.estado]}</span>${c.estado === 'pendente' ? ` <span class="muted">até ${dataCurta(c.expira)}</span>` : ''}</td>
+    <td>${c.convidado ? '👤 ' + esc(c.convidado) : '—'}</td></tr>`).join('') + '</table>';
+}
+$('cvGerar').onclick = async () => {
+  $('cvGerar').disabled = true; $('cvMsg').textContent = '';
+  const r = await (await fetch('/api/convites', { method: 'POST' })).json();
+  $('cvGerar').disabled = false;
+  if (r.ok) { $('cvLink').value = r.link; $('cvNovo').classList.remove('hidden'); $('cvLink').select(); carregarConvites(); }
+  else { $('cvMsg').style.color = '#fca5a5'; $('cvMsg').textContent = r.error || 'Não deu certo. (O painel precisa estar aberto com a sua conta de administrador.)'; }
+};
+$('cvCopiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('cvLink').value); } catch { $('cvLink').select(); document.execCommand('copy'); }
+  $('cvCopiar').textContent = '✅ Copiado'; setTimeout(() => { $('cvCopiar').textContent = 'Copiar'; }, 1500);
+};
+
+// ---------------- Jogadores e punições (Etapa 8) ----------------
+const dataHora = d => d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+function situacao(j) {
+  if (j.papel === 'administrador') return '<span class="sit adm">Administrador</span>';
+  if (!j.punicao) return '<span class="sit ok">Ativo</span>';
+  if (j.punicao.tipo === 'banimento') return '<span class="sit ban">Banido</span>';
+  return `<span class="sit susp">Suspenso até ${dataHora(j.punicao.ate)}</span>`;
+}
+async function carregarJogadores() {
+  const l = await (await fetch('/api/admin/jogadores?busca=' + encodeURIComponent($('jBusca').value), { cache: 'no-store' })).json();
+  if (!l.length) { $('jLista').textContent = 'Nenhuma conta encontrada.'; return; }
+  $('jLista').innerHTML = `<table><tr><th>Apelido</th><th>E-mail</th><th>Convidado por</th><th>Convidou</th><th>Pontos (semana)</th><th>Situação</th><th></th></tr>` +
+    l.map(j => `<tr><td><b>${esc(j.apelido)}</b>${j.denuncias ? ` <span class="bolha" title="denúncias abertas">🚩 ${j.denuncias}</span>` : ''}<br><span class="muted">desde ${dataHora(j.criado)}</span></td>
+      <td>${esc(j.email)}</td><td>${j.convidado_por ? esc(j.convidado_por) : '<span class="muted">—</span>'}</td><td>${j.convidou}</td><td>${j.pontos}</td>
+      <td>${situacao(j)}</td><td><button class="btn" data-ficha="${j.id}">Ver ficha</button></td></tr>`).join('') + '</table>';
+  document.querySelectorAll('#jLista [data-ficha]').forEach(b => b.onclick = () => abrirFicha(Number(b.dataset.ficha)));
+}
+$('jBuscar').onclick = carregarJogadores;
+$('jBusca').onkeydown = e => { if (e.key === 'Enter') carregarJogadores(); };
+
+async function abrirFicha(id) {
+  const f = await (await fetch('/api/admin/jogadores/' + id, { cache: 'no-store' })).json();
+  if (f.error) { alert(f.error); return; }
+  const link = p => `<a class="lk" data-ficha="${p.id}">${esc(p.apelido)}</a>`;
+  const NOME = { suspensao: 'Suspensão', banimento: 'Banimento' };
+  const podePunir = f.papel !== 'administrador';
+  $('fichaCorpo').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">👤 ${esc(f.apelido)}</h2><button class="btn" id="fFechar">Fechar</button></div>
+    <p class="muted" style="margin:6px 0 0">${esc(f.email)} · conta criada em ${dataHora(f.criado)} · último acesso ${dataHora(f.acesso)} · ${f.partidas} participação(ões) em partidas · ${f.papel === 'administrador' ? 'convites ilimitados' : f.convites + ' convite(s) para gerar'}</p>
+    <p style="margin:10px 0 0">Situação: ${situacao(f)}${f.punicao && f.punicao.motivo ? ` <span class="muted">Motivo: ${esc(f.punicao.motivo)}</span>` : ''}</p>
+    <h3>🌳 Convites</h3>
+    <div>Convidado por: ${f.convidado_por ? link(f.convidado_por) + ` <span class="muted">(${dataHora(f.convidado_por.quando)})</span>` : '<span class="muted">ninguém (conta criada no servidor)</span>'}</div>
+    <div style="margin-top:4px">Convidou: ${f.convidou.length ? f.convidou.map(link).join(', ') : '<span class="muted">ninguém ainda</span>'}</div>
+    ${podePunir ? `<h3>⚖️ Punir</h3>
+    <div class="acoes">
+      <label>O que fazer</label><select id="fTipo"><option value="suspensao">Suspender</option><option value="banimento">Banir (sem prazo)</option></select>
+      <label id="fDiasL">Por quanto tempo</label><select id="fDias"><option value="1">1 dia</option><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select>
+      <label>Motivo</label><input id="fMotivo" maxlength="200" placeholder="Aparece para a pessoa ao tentar entrar">
+      <span></span><div><button class="btn red" id="fPunir">Aplicar</button> ${f.punicao ? '<button class="btn" id="fRevogar">Desfazer a punição atual</button>' : ''}</div>
+    </div>
+    <p class="muted" style="margin:6px 0 0">A punição vale na hora: se a pessoa estiver jogando, ela é desconectada.</p>` : '<p class="muted">Contas de administrador não podem ser punidas.</p>'}
+    <h3>📜 Punições</h3>
+    ${f.punicoes.length ? '<table><tr><th>Quando</th><th>Tipo</th><th>Até</th><th>Motivo</th><th>Por</th></tr>' + f.punicoes.map(p => `<tr><td>${dataHora(p.criada)}</td><td>${NOME[p.tipo]}${p.revogada ? ' <span class="muted">(desfeita)</span>' : ''}</td><td>${p.termina ? dataHora(p.termina) : '—'}</td><td>${esc(p.motivo)}</td><td>${p.autor ? esc(p.autor) : '—'}</td></tr>`).join('') + '</table>' : '<span class="muted">Nenhuma.</span>'}
+    <h3>🚩 Denúncias recebidas</h3>
+    ${f.denuncias.length ? '<table><tr><th>Quando</th><th>Quem denunciou</th><th>Motivo</th><th>Sala</th><th></th></tr>' + f.denuncias.map(d => `<tr><td>${dataHora(d.criada)}</td><td>${d.autor ? esc(d.autor) : '—'}</td><td>${esc(d.motivo)}</td><td>${d.sala ? esc(d.sala) : '—'}</td><td>${d.resolvida ? '<span class="muted">resolvida</span>' : 'aberta'}</td></tr>`).join('') + '</table>' : '<span class="muted">Nenhuma.</span>'}
+    <p id="fMsg" style="margin-top:12px"></p>`;
+  $('ficha').classList.remove('hidden');
+  $('fFechar').onclick = () => $('ficha').classList.add('hidden');
+  $('fichaCorpo').querySelectorAll('[data-ficha]').forEach(a => a.onclick = () => abrirFicha(Number(a.dataset.ficha)));
+  if (podePunir) {
+    $('fTipo').onchange = () => { const ban = $('fTipo').value === 'banimento'; $('fDias').classList.toggle('hidden', ban); $('fDiasL').classList.toggle('hidden', ban); };
+    $('fPunir').onclick = async () => {
+      const tipo = $('fTipo').value;
+      if (!confirm(tipo === 'banimento' ? `Banir ${f.apelido}? A conta deixa de funcionar até você desfazer.` : `Suspender ${f.apelido} por ${$('fDias').value} dia(s)?`)) return;
+      const r = await (await fetch(`/api/admin/jogadores/${id}/punir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, dias: Number($('fDias').value), motivo: $('fMotivo').value }) })).json();
+      if (!r.ok) { $('fMsg').style.color = '#fca5a5'; $('fMsg').textContent = r.error || 'Não deu certo.'; return; }
+      abrirFicha(id); carregarJogadores(); carregarDenuncias();
+    };
+    if ($('fRevogar')) $('fRevogar').onclick = async () => {
+      if (!confirm(`Desfazer a punição de ${f.apelido}?`)) return;
+      await fetch(`/api/admin/jogadores/${id}/revogar`, { method: 'POST' });
+      abrirFicha(id); carregarJogadores();
+    };
+  }
+}
+$('ficha').onclick = e => { if (e.target === $('ficha')) $('ficha').classList.add('hidden'); };
+
+// ---------------- Denúncias ----------------
+async function carregarDenuncias() {
+  const l = await (await fetch('/api/admin/denuncias' + ($('dTodas').checked ? '?todas=1' : ''), { cache: 'no-store' })).json();
+  const abertas = l.filter(d => !d.resolvida).length;
+  $('nDen').textContent = abertas; $('nDen').classList.toggle('hidden', !abertas);
+  if (!l.length) { $('dLista').textContent = 'Nenhuma denúncia por aqui. 🎉'; return; }
+  $('dLista').innerHTML = `<table><tr><th>Quando</th><th>Denunciado</th><th>Motivo</th><th>Quem denunciou</th><th>Sala</th><th></th></tr>` +
+    l.map(d => `<tr><td>${dataHora(d.criada)}</td><td><a class="lk" data-ficha="${d.denunciado_id}">${esc(d.denunciado)}</a><br>${situacao({ punicao: d.punicao })}</td>
+      <td>${esc(d.motivo)}</td><td>${d.autor ? esc(d.autor) : '—'}</td><td>${d.sala ? esc(d.sala) : '—'}</td>
+      <td>${d.resolvida ? '<span class="muted">resolvida</span>' : `<button class="btn" data-resolver="${d.id}">Marcar como resolvida</button>`}</td></tr>`).join('') + '</table>';
+  document.querySelectorAll('#dLista [data-ficha]').forEach(a => a.onclick = () => abrirFicha(Number(a.dataset.ficha)));
+  document.querySelectorAll('#dLista [data-resolver]').forEach(b => b.onclick = async () => { await fetch(`/api/admin/denuncias/${b.dataset.resolver}/resolver`, { method: 'POST' }); carregarDenuncias(); });
+}
+$('dTodas').onchange = carregarDenuncias;
+carregarDenuncias(); // mostra a bolha de denúncias abertas desde o começo
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Serviço do jogo (systemd). Instalação: veja deploy/LEIA-ME-SERVIDOR.md
+[Unit]
+Description=AUEBA - servidor do jogo
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=obreve
+Group=obreve
+WorkingDirectory=/home/obreve/aueba
+ExecStart=/usr/bin/node server.js
+Environment=PORT=3000
+Environment=HOST=127.0.0.1
+Environment=NODE_ENV=production
+# Senha do painel e endereço público (arquivo fora do repositório, só o root lê)
+EnvironmentFile=/etc/aueba.env
+Restart=always
+RestartSec=3
+MemoryMax=400M
+
+# Proteções: o processo só pode gravar na pasta de mapas
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/obreve/aueba/mapas
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

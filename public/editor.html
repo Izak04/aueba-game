@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Editor de mapas — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+  button, select, input { font: inherit; }
+  #top { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: #0f172ae6; border-bottom: 2px solid #ffffff1a; z-index: 5; flex-wrap: wrap; }
+  #top input[type=text] { background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 8px; padding: 6px 10px; width: 210px; }
+  #top select { background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 8px; padding: 5px 6px; }
+  .btn { background: #334155; color: #fff; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: #475569; }
+  .btn.main { background: #ff7a00; }
+  .btn.main:hover { background: #ff8f26; }
+  .btn.red { background: #b91c1c; }
+  #status { margin-left: auto; color: #9fb2d9; font-size: 14px; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+  #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px #000a; }
+  #cross::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #cross::after { top: 10px; left: 0; height: 2px; width: 22px; }
+  #hotbar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: #000a; border-radius: 10px; z-index: 4; }
+  .slot { width: 52px; height: 52px; border: 3px solid #555; border-radius: 6px; position: relative; background: #222; }
+  .slot.sel { border-color: #fff; box-shadow: 0 0 0 2px #ff7a00; }
+  .slot i { position: absolute; inset: 4px; border-radius: 3px; }
+  .slot b { position: absolute; left: 3px; top: 0; font-size: 12px; text-shadow: 0 0 3px #000; }
+  #blockName { position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); background: #000a; padding: 3px 12px; border-radius: 8px; font-weight: 700; z-index: 4; }
+  #info { position: fixed; left: 10px; bottom: 14px; background: #000a; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; color: #cfe0ff; z-index: 4; }
+  #toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: #16a34a; padding: 8px 18px; border-radius: 10px; font-weight: 700; z-index: 20; transition: opacity .3s; }
+  .modal { position: fixed; inset: 0; background: #000b; display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .card { background: #111c33; border: 2px solid #2b3f6b; border-radius: 16px; padding: 20px 24px; width: min(760px, 94vw); max-height: 90vh; overflow: auto; }
+  .card h2 { margin: 0 0 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+  .grid2 label { display: flex; flex-direction: column; gap: 4px; color: #cfe0ff; font-weight: 600; }
+  .grid2 select, .grid2 input { background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 8px; padding: 8px; }
+  .row { display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  #inv .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 10px; }
+  .bk { background: #0b1426; border: 2px solid #2b3f6b; border-radius: 10px; padding: 6px; text-align: center; cursor: pointer; font-size: 12px; color: #cfe0ff; }
+  .bk:hover { border-color: #ff7a00; }
+  .bk i { display: block; width: 40px; height: 40px; margin: 2px auto 4px; border-radius: 4px; }
+  .maps { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .maps div { display: flex; gap: 8px; align-items: center; background: #0b1426; border-radius: 10px; padding: 8px 10px; }
+  .maps div span { flex: 1; }
+  kbd { background: #0b1426; border: 1px solid #2b3f6b; border-bottom-width: 3px; border-radius: 5px; padding: 0 6px; font-size: 13px; }
+  .help { columns: 2; font-size: 15px; line-height: 1.9; }
+  #progress { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0f172acc; font-size: 22px; z-index: 30; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <b>🧱 Editor</b>
+  <input id="mapName" type="text" maxlength="40" placeholder="Nome do mapa">
+  <button class="btn" id="bNew">🆕 Novo / gerar</button>
+  <button class="btn" id="bOpen">📂 Abrir</button>
+  <button class="btn main" id="bSave">💾 Salvar</button>
+  <label style="color:#cfe0ff">Pincel
+    <select id="brush"><option value="1">1 bloco</option><option value="3">3×3×3</option><option value="5">5×5×5</option><option value="7">7×7×7</option></select>
+  </label>
+  <button class="btn" id="bCenter">📍 Centro</button>
+  <button class="btn" id="bHelp">❓ Ajuda</button>
+  <span id="status"></span>
+</div>
+<div id="cross"></div>
+<div id="blockName"></div>
+<div id="hotbar"></div>
+<div id="info"></div>
+<div id="toast" style="opacity:0"></div>
+<div id="progress" class="hidden"></div>
+
+<div id="gen" class="modal hidden"><div class="card">
+  <h2>🆕 Novo mapa</h2>
+  <p style="color:#9fb2d9;margin-top:0">O terreno é gerado automaticamente. Depois você pode construir e modificar tudo.</p>
+  <div class="grid2">
+    <label>Nome do mapa <input id="gName" type="text" maxlength="40" value="Meu mapa"></label>
+    <label>Tamanho
+      <select id="gSize">
+        <option value="96">Pequeno (96 × 96)</option>
+        <option value="160">Médio (160 × 160)</option>
+        <option value="224">Grande (224 × 224)</option>
+        <option value="288" selected>Gigante (288 × 288) — 10× a arena</option>
+      </select></label>
+    <label>Relevo <select id="gRelief"><option value="plano">Plano</option><option value="colinas" selected>Colinas</option><option value="montanhas">Montanhas (com neve)</option></select></label>
+    <label>Rios <select id="gRivers"><option value="nenhum">Sem rios</option><option value="poucos" selected>Poucos</option><option value="muitos">Muitos</option></select></label>
+    <label>Árvores <select id="gTrees"><option value="nenhuma">Nenhuma</option><option value="poucas">Poucas</option><option value="normal" selected>Normal</option><option value="muitas">Muitas (floresta)</option></select></label>
+    <label>Pontes sobre os rios <select id="gBridges"><option value="1" selected>Sim</option><option value="0">Não</option></select></label>
+    <label>Semente (número do sorteio) <input id="gSeed" type="number" value="2026"></label>
+    <label>&nbsp;<button class="btn" id="gRandom" type="button">🎲 Sortear outro terreno</button></label>
+  </div>
+  <div class="row">
+    <button class="btn main" id="gGo">Gerar terreno</button>
+    <button class="btn" id="gEmpty">Mapa plano vazio (para construir do zero)</button>
+    <button class="btn" id="gCancel">Cancelar</button>
+  </div>
+</div></div>
+
+<div id="open" class="modal hidden"><div class="card">
+  <h2>📂 Abrir mapa</h2>
+  <div class="maps" id="mapList"></div>
+  <div class="row"><button class="btn" id="oCancel">Fechar</button></div>
+</div></div>
+
+<div id="inv" class="modal hidden"><div class="card">
+  <h2>🎒 Blocos</h2>
+  <p style="color:#9fb2d9;margin:0">Clique num bloco para colocar no espaço selecionado da barra. <b>Marcadores</b> (nascimento, bases de time, hambúrguer, bazuca) não aparecem no jogo: eles marcam onde as coisas acontecem.</p>
+  <div class="blocks" id="invBlocks"></div>
+  <div class="row"><button class="btn" id="iClose">Fechar (E)</button></div>
+</div></div>
+
+<div id="helpBox" class="modal"><div class="card">
+  <h2>🧱 Editor de mapas — modo criativo</h2>
+  <div class="help">
+    <kbd>Clique</kbd> na tela para começar<br>
+    <kbd>W A S D</kbd> mover &nbsp; <kbd>Mouse</kbd> olhar<br>
+    <kbd>Espaço</kbd> subir &nbsp; <kbd>Shift</kbd> descer<br>
+    <kbd>R</kbd> (segurar) voar rápido<br>
+    <kbd>G</kbd> andar com gravidade / voar<br>
+    <kbd>Clique esquerdo</kbd> quebrar bloco<br>
+    <kbd>Clique direito</kbd> colocar bloco<br>
+    <kbd>Clique do meio</kbd> copiar o bloco mirado<br>
+    <kbd>1</kbd>…<kbd>9</kbd> / rodinha escolher bloco<br>
+    <kbd>E</kbd> todos os blocos<br>
+    <kbd>[</kbd> <kbd>]</kbd> tamanho do pincel<br>
+    <kbd>Ctrl+Z</kbd> desfazer &nbsp; <kbd>Ctrl+S</kbd> salvar<br>
+    <kbd>Esc</kbd> soltar o mouse
+  </div>
+  <p style="color:#9fb2d9">Dica: coloque blocos de <b>Nascimento</b> ou de <b>Base de time</b> para escolher onde os jogadores aparecem. Se não colocar nenhum, o jogo escolhe lugares sozinho. O mesmo vale para os <b>Hambúrgueres</b> e as <b>Bazucas</b>.</p>
+  <div class="row"><button class="btn main" id="hClose">Entendi</button></div>
+</div></div>
+
+<script type="module" src="editor.js"></script>
+</body>
+</html>

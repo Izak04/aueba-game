@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUEBA — Os Bilus</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; height: 100%; background: #120c22; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); height: 100%; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; grid-template-rows: 56vh auto; height: auto; } }
+  .stage { position: relative; background: radial-gradient(ellipse at 50% 25%, #3b2a6b, #140d29 75%); min-height: 360px; overflow: hidden; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .title { position: absolute; left: 18px; top: 14px; pointer-events: none; }
+  .title h1 { margin: 0; font-size: 30px; letter-spacing: .5px; }
+  .title h1 span { color: #a3e635; }
+  .title p { margin: 2px 0 0; color: #c4b5fd; font-weight: 600; }
+  .bar { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { background: #0f0a1ecc; color: #fff; border: 2px solid #ffffff22; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; min-height: 44px; }
+  .pill.on { background: #a3e635; color: #14121a; border-color: #a3e635; }
+  .pill.boom { background: #f43f5e; border-color: #f43f5e; }
+  .panel { overflow: auto; padding: 18px 20px 28px; background: #1a1230; border-left: 2px solid #3b2a6b; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #a3e635; margin: 0 0 10px; }
+  section { margin-bottom: 20px; }
+  .types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type { text-align: left; background: #120c22; border: 2px solid #3b2a6b; border-radius: 12px; padding: 10px 12px; color: #fff; font: inherit; cursor: pointer; }
+  .type.sel { border-color: #a3e635; background: #1f2a10; }
+  .type b { display: block; font-size: 16px; }
+  .type small { color: #c4b5fd; }
+  .type i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .card { background: #120c22; border: 1px solid #3b2a6b; border-radius: 12px; padding: 12px 14px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+  td { padding: 6px 4px; border-bottom: 1px solid #ffffff14; }
+  td:last-child { text-align: right; font-weight: 700; color: #fde68a; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sw { width: 34px; height: 34px; border-radius: 9px; border: 3px solid #120c22; outline: 2px solid #3b2a6b; cursor: pointer; }
+  .sw.sel { outline: 3px solid #a3e635; }
+  .ch { background: #120c22; color: #e9d5ff; border: 2px solid #3b2a6b; border-radius: 10px; padding: 8px 12px; font: inherit; cursor: pointer; min-height: 40px; }
+  .ch.sel { border-color: #a3e635; color: #fff; }
+  .note { color: #c4b5fd; font-size: 13px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="view"></canvas>
+    <div class="title"><h1><a href="/" style="text-decoration:none;color:inherit">OS <span>BILUS</span></a></h1><p>Invasores de Guaréba City · protótipo</p><div id="contaSlot" style="margin-top:8px"></div></div>
+    <div class="bar">
+      <button class="pill" id="hit">💥 Acertar</button>
+      <button class="pill boom" id="kill">✨ Desintegrar</button>
+      <button class="pill" id="horde">👾 Ver a invasão</button>
+      <button class="pill" id="soldier">🪖 Comparar com soldado</button>
+    </div>
+  </div>
+  <div class="panel">
+    <section><h2>Tipos de Bilus</h2><div class="types" id="types"></div></section>
+    <section><h2 id="tName"></h2><div class="card"><div id="tDesc"></div>
+      <table><tbody id="stats"></tbody></table></div></section>
+    <section><h2>Cor</h2><div class="row" id="colors"></div><p class="note">Na invasão, cada tipo tem sua cor padrão, mas podem aparecer Bilus de cores diferentes.</p></section>
+    <section><h2>Movimento</h2><div class="row" id="moves"></div></section>
+    <section><div class="card note">🎯 <b>Como funciona no jogo:</b> cada dardo de espuma tira vida do Bilus e o faz piscar. Quando a vida acaba, ele se <b>desintegra numa chuva de pixels</b>, sem sangue nem susto. Cada Bilus desintegrado vale pontos no ranking semanal. Os números acima são uma proposta inicial de equilíbrio (um dardo do Relâmpago tira 12).</div></section>
+  </div>
+</div>
+<script type="module" src="bilus-app.js"></script>
+<script type="module" src="/conta.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testar sem cadastro — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+<style>
+  .nomes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .nomes button { background: #0b1426; border: 2px solid #2b3f6b; font-weight: 600; padding: 12px 10px; }
+  .nomes button[aria-pressed=true] { border-color: #ff7a00; background: #2a1a0a; }
+  @media (max-width: 460px) { .nomes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="centro">
+<a class="ir-inicio" href="/">🏠 Início</a>
+<main class="cartao" style="max-width:520px">
+  <h1><a href="/">AUEBA</a></h1>
+  <p class="sub">Teste o jogo sem cadastro, na sala <b>Mundo Aberto</b>. Escolha o seu nome de guerra:</p>
+  <div class="nomes" id="nomes"></div>
+  <button class="cinza pequeno" id="outros" type="button">🎲 Mostrar outros nomes</button>
+  <button class="cheio" id="seguir" type="button" disabled>Continuar</button>
+  <div id="msg" class="msg" role="alert"></div>
+  <p class="nota">O nome é temporário e outra pessoa pode usar o mesmo. Visitantes não entram no ranking da semana. Ao continuar, você concorda com os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.<br>Já tem conta? <a href="/entrar">Entre aqui</a>.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let nome = '';
+async function sortear() {
+  nome = ''; $('seguir').disabled = true; $('msg').textContent = '';
+  try {
+    const j = await (await fetch('/api/visitante', { cache: 'no-store' })).json();
+    $('nomes').innerHTML = '';
+    for (const n of j.nomes) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => { nome = n; for (const x of $('nomes').children) x.setAttribute('aria-pressed', String(x === b)); $('seguir').disabled = false; };
+      $('nomes').appendChild(b);
+    }
+  } catch { $('msg').textContent = 'Sem conexão com o servidor.'; }
+}
+$('outros').onclick = sortear;
+$('seguir').onclick = async () => {
+  $('seguir').disabled = true;
+  try {
+    const j = await (await fetch('/api/visitante', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome }) })).json();
+    if (j.ok) { location.href = '/jogar'; return; }
+    $('msg').textContent = j.error || 'Não deu certo.';
+  } catch { $('msg').textContent = 'Sem conexão com o servidor.'; }
+  $('seguir').disabled = false;
+};
+sortear();
+</script>
+</body>
+</html>

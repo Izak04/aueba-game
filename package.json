@@ -1,0 +1,14 @@
+{
+  "name": "aueba",
+  "version": "1.0.0",
+  "description": "AUEBA: jogo multiplayer leve no navegador, com blasters de espuma contra os Bilus",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

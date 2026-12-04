@@ -1,0 +1,8 @@
+[Unit]
+Description=AUEBA - backup diário do banco de dados
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=obreve
+ExecStart=/home/obreve/aueba/deploy/backup-banco.sh

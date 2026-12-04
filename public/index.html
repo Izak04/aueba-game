@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f172a; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+  canvas#game { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- Lobby ---------- */
+  #lobby { position: fixed; inset: 0; overflow: auto; background: radial-gradient(circle at 30% 20%, #1e3a8a, #0f172a 70%); display: flex; padding: 24px; }
+  .card { margin: auto; background: #111c33ee; border: 2px solid #2b3f6b; border-radius: 18px; padding: 24px 28px; width: min(980px, 100%); box-shadow: 0 20px 60px #0008; }
+  h1 { margin: 0 0 4px; font-size: 40px; letter-spacing: 1px; }
+  h1 span { color: #ff7a00; }
+  .sub { color: #9fb2d9; margin: 0 0 18px; }
+  .cols { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+  @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; color: #cfe0ff; }
+  input[type=text] { width: 100%; padding: 12px 14px; font-size: 18px; border-radius: 10px; border: 2px solid #2b3f6b; background: #0b1426; color: #fff; outline: none; }
+  input[type=text]:focus { border-color: #ff7a00; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .opt { background: #0b1426; border: 2px solid #2b3f6b; border-radius: 10px; padding: 8px 6px; text-align: center; color: #fff; font-size: 14px; }
+  .opt.sel { border-color: #ff7a00; background: #2a1a08; }
+  .opt .sw { display: flex; justify-content: center; gap: 3px; margin-bottom: 4px; }
+  .opt .sw i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  .weapons { grid-template-columns: repeat(4, 1fr); }
+  .opt small { display: block; color: #9fb2d9; font-size: 12px; }
+  #preview { width: 100%; height: 300px; border-radius: 14px; background: linear-gradient(#7dd3fc, #bae6fd); display: block; }
+  .rooms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .rooms .opt { padding: 6px 10px; }
+  .salaTopo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .salaTopo label { margin-bottom: 6px; }
+  .salaTopo .opt { padding: 6px 12px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .minha { background: #1a2a12; border: 2px solid #65a30d; border-radius: 12px; padding: 10px 12px; margin-top: 6px; font-size: 14px; }
+  .minha b.senha { font-family: ui-monospace, Consolas, monospace; font-size: 18px; color: #fde68a; letter-spacing: 1px; }
+  .minha .jog { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid #ffffff14; }
+  .minha button, #donoPausa button { background: #334155; color: #fff; border: 0; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .minha button.perigo, #donoPausa button.perigo { background: #b91c1c; }
+  #donoPausa { text-align: left; background: #0b1426; border: 2px solid #2b3f6b; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  #donoPausa .jog { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; }
+  .modal { position: fixed; inset: 0; z-index: 40; background: #000b; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
+  .modal select { width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; border-radius: 10px; border: 2px solid #2b3f6b; background: #0b1426; color: #fff; }
+  .csGrid { grid-template-columns: repeat(2, 1fr); }
+  .csGrid .opt { cursor: pointer; padding: 10px 8px; font-weight: 700; }
+  .csGrid .opt:disabled { opacity: .45; cursor: not-allowed; }
+  label small { color: #9fb2d9; font-weight: 400; }
+  details#createBox { margin-top: 22px; border-top: 2px solid #2b3f6b; padding-top: 12px; }
+  summary { cursor: pointer; font-weight: 700; color: #ffb366; font-size: 17px; }
+  .cgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .cgrid select, .cgrid input[type=number] { width: 100%; padding: 11px; font-size: 17px; border-radius: 10px; border: 2px solid #2b3f6b; background: #0b1426; color: #fff; }
+  .cteams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .cteams input { border-left: 10px solid var(--tc) !important; font-size: 16px !important; padding: 9px 10px !important; }
+  .room { text-align: left; padding: 8px 12px !important; }
+  .room small { display: block; }
+  .team { border-left: 8px solid var(--tc); font-weight: 700; font-size: 16px; }
+  .team.sel { background: color-mix(in srgb, var(--tc) 30%, #0b1426); border-color: var(--tc); border-left-width: 8px; }
+  #teamLbl { font-weight: 800; }
+  .play { margin-top: 20px; width: 100%; padding: 16px; font-size: 22px; font-weight: 800; border: 0; border-radius: 12px; background: #ff7a00; color: #fff; box-shadow: 0 6px 0 #b45309; }
+  .play:active { transform: translateY(3px); box-shadow: 0 3px 0 #b45309; }
+  #err { color: #fca5a5; margin-top: 10px; min-height: 20px; }
+  .keys { color: #9fb2d9; font-size: 14px; line-height: 1.6; margin-top: 12px; }
+  kbd { background: #0b1426; border: 1px solid #2b3f6b; border-bottom-width: 3px; border-radius: 5px; padding: 0 6px; font-size: 13px; color: #fff; }
+
+  /* ---------- Configurações ---------- */
+  .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+  .settings .row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .settings input[type=range] { flex: 1; max-width: 160px; }
+  .settings select { background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 8px; padding: 4px 6px; font: inherit; }
+  .settings .val { width: 36px; text-align: right; color: #ffb366; font-weight: 700; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #cross { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #cross .c { position: absolute; background: var(--cc, #fff); box-shadow: 0 0 0 1.5px #000a; }
+  #hitmark { position: fixed; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); opacity: 0; transition: opacity .2s; }
+  #hitmark.show { opacity: 1; transition: none; }
+  #hitmark.cabeca line { stroke: #ffd400; }
+  /* mira de rifle: círculo limpo no meio, bordas escuras (aparece e some em 0,15 s; nada pisca) */
+  #scope { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 32vh, #000000d0 calc(32vh + 2px)); }
+  #scope i { position: fixed; background: #111c; }
+  #scope .h { left: calc(50% - 32vh); width: 64vh; top: 50%; height: 2px; transform: translateY(-1px); }
+  #scope .v { top: 18vh; height: 64vh; left: 50%; width: 2px; transform: translateX(-1px); }
+  #lancheBox { left: 16px; bottom: 92px; padding: 6px 12px; font-size: 15px; }
+  #lancheBox kbd { background: #ffffff22; border-radius: 4px; padding: 0 6px; }
+  .panel { position: fixed; background: #0f172acc; border: 2px solid #ffffff22; border-radius: 12px; padding: 10px 14px; }
+  #hpBox { left: 16px; bottom: 16px; width: 260px; }
+  #myName { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  #hpBar { clear: both; }
+  #hpBar { height: 18px; background: #333; border-radius: 9px; overflow: hidden; margin-top: 6px; }
+  #hpFill { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); transition: width .15s; }
+  #ammoBox { right: 16px; bottom: 16px; text-align: right; min-width: 200px; }
+  #ammo { font-size: 38px; font-weight: 800; line-height: 1; }
+  #ammo small { font-size: 18px; color: #9fb2d9; }
+  #wname { color: #ffb366; font-weight: 700; }
+  #reloadMsg { color: #fde047; font-weight: 700; }
+  #topBar { left: 50%; top: 12px; transform: translateX(-50%); text-align: center; padding: 6px 18px; }
+  #timer { font-size: 26px; font-weight: 800; }
+  #roomLbl { font-size: 13px; color: #9fb2d9; }
+  #chatLog { position: fixed; left: 16px; bottom: 96px; width: 340px; display: flex; flex-direction: column-reverse; gap: 4px; pointer-events: none; }
+  #chatLog div { background: #0f172acc; padding: 4px 10px; border-radius: 8px; font-size: 15px; width: fit-content; max-width: 100%; animation: fade 8s forwards; }
+  #chatLog b { margin-right: 4px; }
+  #chatMenu { left: 16px; bottom: 260px; width: 380px; font-size: 14px; }
+  #chatMenu .ttl { font-weight: 800; margin-bottom: 6px; }
+  #chatMenu .ttl small { color: #9fb2d9; font-weight: 400; }
+  #chatOpcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+  #chatOpcoes kbd { display: inline-block; min-width: 18px; text-align: center; margin-right: 6px; }
+  #chatDica { position: fixed; left: 286px; bottom: 22px; color: #ffffff99; font-size: 13px; }
+  #denunciaBox { text-align: left; background: #0b1426; border: 2px solid #2b3f6b; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .denLinha { display: flex; gap: 6px; flex-wrap: wrap; }
+  .denLinha select { flex: 1; min-width: 130px; background: #0b1426; color: #fff; border: 2px solid #2b3f6b; border-radius: 8px; padding: 6px; font: inherit; }
+  .denLinha button { background: #b91c1c; color: #fff; border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  #denMsg { margin-top: 6px; min-height: 1.2em; color: #bbf7d0; }
+  #denMsg.erro { color: #fca5a5; }
+  #invBox { left: 50%; top: 100px; transform: translateX(-50%); width: 300px; text-align: center; font-size: 15px; }
+  #invBox .inv-rotulo { color: #c4b5fd; font-size: 12px; margin-top: 4px; }
+  #invBox .inv-barra { height: 8px; background: #ffffff22; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  #invBox .inv-barra i { display: block; height: 100%; background: #a3e635; border-radius: 99px; }
+  #lentoAviso { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); background: #0f172acc; color: #fdba74; padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+  #minimapa { position: fixed; right: 16px; top: 16px; width: 190px; height: 190px; border: 2px solid #ffffff44; border-radius: 12px; }
+  #feed { position: fixed; right: 16px; top: 218px; width: 320px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  #feed div { background: #0f172acc; padding: 4px 10px; border-radius: 8px; font-size: 15px; animation: fade 5s forwards; }
+  @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  #myScore { left: 16px; top: 16px; font-size: 15px; }
+  #hurt { position: fixed; inset: 0; box-shadow: inset 0 0 120px 40px #ff000000; transition: box-shadow .35s; }
+  #hurt.on { box-shadow: inset 0 0 90px 18px #ff000055; transition: none; }
+  #center { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; text-shadow: 0 3px 8px #000; }
+  #center h2 { margin: 0; font-size: 42px; }
+  #center p { font-size: 20px; margin: 8px 0; }
+  #board { left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 440px; padding: 16px 22px; }
+  #board table { width: 100%; border-collapse: collapse; font-size: 17px; }
+  #board th { text-align: left; color: #9fb2d9; font-weight: 600; padding: 4px 8px; border-bottom: 1px solid #ffffff22; }
+  #board td { padding: 4px 8px; }
+  #board tr.me td { color: #ffb366; font-weight: 700; }
+  #wsel { left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; }
+  #wsel div { padding: 4px 10px; border-radius: 8px; font-size: 13px; color: #9fb2d9; border: 2px solid transparent; }
+  #wsel div.on { color: #fff; border-color: #ff7a00; }
+  #wsel div.vazia { color: #64748b; text-decoration: line-through; }
+
+  /* ---------- Pausa ---------- */
+  #pause { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; }
+  #pause .card { width: min(640px, 95%); }
+  .btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btns button { flex: 1; padding: 12px; border-radius: 10px; border: 0; font-weight: 700; font-size: 17px; }
+  .b1 { background: #ff7a00; color: #fff; }
+  .b2 { background: #334155; color: #fff; }
+</style>
+</head>
+<body>
+<canvas id="game" class="hidden"></canvas>
+
+<div id="lobby">
+  <div class="card">
+    <div id="contaSlot" style="float:right;margin:4px 0 0 12px"></div>
+    <h1><a href="/" style="text-decoration:none;color:inherit"><span>AUEBA</span></a></h1>
+    <p class="sub">Arena de dardos de espuma — até 30 jogadores por sala, com times</p>
+    <div class="cols">
+      <div>
+        <label for="nameIn">Seu apelido</label>
+        <input id="nameIn" type="text" maxlength="16" placeholder="Carregando..." autocomplete="off" readonly style="opacity:.8;cursor:default" title="O apelido é o da sua conta">
+        <label>Seu personagem</label>
+        <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="opt" id="editChar" style="padding:10px 16px;font-weight:700">✏️ Personalizar (rosto, cores, capacete...)</button>
+          <button class="opt" id="randChar" style="padding:10px 16px">🎲 Sortear</button>
+        </div>
+        <p id="uniNote" style="color:#ffb366;margin:6px 0 0;min-height:18px;font-size:14px"></p>
+        <label>Arma inicial <small style="color:#9fb2d9;font-weight:400">(troque no jogo com 1 a 5)</small></label>
+        <div class="grid weapons" id="weaponGrid"></div>
+        <div class="salaTopo"><label>Sala</label><button class="opt" id="novaSalaBtn" type="button">➕ Criar sala</button></div>
+        <div id="minhaSala" class="minha hidden"></div>
+        <div class="rooms" id="roomList"></div>
+        <div id="senhaBox" class="hidden">
+          <label for="senhaSala">🔒 Senha da sala</label>
+          <input id="senhaSala" type="text" maxlength="20" placeholder="Ex.: PIPA-472" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="teamPick" class="hidden">
+          <label>Escolha seu time</label>
+          <div class="grid" id="teamGrid"></div>
+        </div>
+      </div>
+      <div>
+        <canvas id="preview"></canvas>
+        <div class="keys">
+          <kbd>W A S D</kbd> andar &nbsp; <kbd>Shift</kbd> correr &nbsp; <kbd>Espaço</kbd> pular<br>
+          <kbd>C</kbd> agachar &nbsp; correndo, <kbd>C</kbd> desliza<br>
+          <kbd>Mouse</kbd> mirar &nbsp; <kbd>Clique</kbd> atirar &nbsp; <kbd>Botão direito</kbd> mira de rifle (Mega Trovão)<br>
+          <kbd>R</kbd> recarregar &nbsp; <kbd>1</kbd>–<kbd>5</kbd> armas (<kbd>4</kbd> martelo, <kbd>5</kbd> arco) &nbsp; 🚀 bazuca: <kbd>6</kbd><br>
+          📦 A munição acaba: pegue <b>caixas de munição</b> pelo mapa<br>
+          🍔 Pegue um hambúrguer e aperte <kbd>F</kbd> para comer (+50 de vida)<br>
+          <kbd>V</kbd> 1ª / 3ª pessoa &nbsp; <kbd>Tab</kbd> placar<br>
+          <kbd>T</kbd> falar (frases prontas e emojis)<br>
+          <kbd>Esc</kbd> pausa e configurações
+        </div>
+      </div>
+    </div>
+    <label>Conforto (cinetose)</label>
+    <div class="settings" id="settingsLobby"></div>
+    <button class="play" id="playBtn">JOGAR</button>
+    <div id="err"></div>
+    <p class="keys" id="rodapeSalas" style="margin-top:16px">🏠 Qualquer jogador pode criar <b>1 sala</b> (até 10 salas no servidor e 30 jogadores em cada). Sala vazia fecha sozinha depois de 10 minutos.</p>
+  </div>
+</div>
+
+<div id="criarSala" class="modal hidden" role="dialog" aria-labelledby="csTitulo">
+  <form class="card" id="csForm" style="width:min(600px,95%)">
+    <h2 id="csTitulo" style="margin:0 0 6px">➕ Criar sala</h2>
+    <label for="csNome">Nome da sala <small>(3 a 20 letras ou números)</small></label>
+    <input id="csNome" type="text" maxlength="20" placeholder="ex.: turma-do-bairro" autocomplete="off">
+    <label for="csMapa">Mapa</label>
+    <select id="csMapa"></select>
+    <label>Modo</label>
+    <div class="grid csGrid" id="csModo"></div>
+    <div id="csTimesBox" class="hidden"><label for="csTimes">Quantos times</label>
+      <select id="csTimes"><option value="2">2 times</option><option value="3">3 times</option><option value="4">4 times</option></select></div>
+    <div id="csRobosBox" class="hidden">
+      <div class="grid csGrid" style="grid-template-columns:1fr 1fr">
+        <div><label for="csRobos">Quantos robôs</label><select id="csRobos"><option value="4">4 robôs</option><option value="8" selected>8 robôs</option><option value="12">12 robôs</option></select></div>
+        <div><label for="csDificuldade">Dificuldade</label><select id="csDificuldade"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select></div>
+      </div>
+      <p style="color:#9fb2d9;font-size:13px;margin:6px 0 0">Todo mundo da sala fica no mesmo time, contra os robôs. Derrubar robô não conta no ranking.</p>
+    </div>
+    <label for="csTempo">Tempo da rodada</label>
+    <select id="csTempo"></select>
+    <label>Quem pode entrar</label>
+    <div class="grid csGrid" id="csAcesso">
+      <button type="button" class="opt sel" data-senha="0">🔓 Sala aberta<small>qualquer jogador entra</small></button>
+      <button type="button" class="opt" data-senha="1">🔒 Com senha<small>o jogo cria uma senha fácil de ditar</small></button>
+    </div>
+    <div class="btns" style="margin-top:18px"><button class="b1" id="csCriar">Criar sala</button><button class="b2" type="button" id="csCancelar">Cancelar</button></div>
+    <div id="csMsg" style="margin-top:10px;color:#fca5a5;min-height:1.2em"></div>
+  </form>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="hurt"></div>
+  <div id="scope" style="display:none"><i class="h"></i><i class="v"></i></div>
+  <div id="cross"></div>
+  <div id="hitmark"><svg viewBox="0 0 34 34" width="34" height="34"><g stroke="#ff3b3b" stroke-width="4" stroke-linecap="round"><line x1="3" y1="3" x2="11" y2="11"/><line x1="31" y1="3" x2="23" y2="11"/><line x1="3" y1="31" x2="11" y2="23"/><line x1="31" y1="31" x2="23" y2="23"/></g></svg></div>
+  <div id="topBar" class="panel"><div id="timer">30:00</div><div id="teamLbl"></div><div id="roomLbl"></div></div>
+  <div id="myScore" class="panel"></div>
+  <canvas id="minimapa"></canvas>
+  <div id="feed"></div>
+  <div id="chatLog"></div>
+  <div id="chatMenu" class="panel hidden">
+    <div class="ttl">💬 Falar <small>(T fecha)</small></div>
+    <div id="chatOpcoes"></div>
+  </div>
+  <div id="chatDica">T: falar</div>
+  <div id="invBox" class="panel hidden"></div>
+  <div id="lentoAviso" class="hidden">🐌 Gosma! Você está mais lento</div>
+  <div id="hpBox" class="panel"><b id="myName"></b> <span id="hpTxt" style="float:right">100</span><div id="hpBar"><div id="hpFill"></div></div></div>
+  <div id="lancheBox" class="panel hidden">🍔 <kbd>F</kbd> comer</div>
+  <div id="wsel" class="panel"></div>
+  <div id="ammoBox" class="panel"><div id="wname"></div><div id="ammo"></div><div id="reloadMsg"></div></div>
+  <div id="center"></div>
+  <div id="board" class="panel hidden"></div>
+</div>
+
+<div id="pause" class="hidden">
+  <div class="card">
+    <h1 style="font-size:30px">Pausa</h1>
+    <p class="sub">O jogo continua para os outros. Ajuste o conforto abaixo.</p>
+    <div id="donoPausa" class="hidden"></div>
+    <div id="denunciaBox" class="hidden">
+      <div style="font-weight:700;margin-bottom:6px">🚩 Denunciar jogador</div>
+      <div class="denLinha"><select id="denJogador"></select><select id="denMotivo"></select><button type="button" id="denEnviar">Enviar</button></div>
+      <div id="denMsg"></div>
+    </div>
+    <div class="settings" id="settingsPause"></div>
+    <div class="btns"><button class="b1" id="resumeBtn">Continuar</button><button class="b2" id="leaveBtn">Sair da sala</button></div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+<script type="module" src="/conta.js"></script>
+</body>
+</html>

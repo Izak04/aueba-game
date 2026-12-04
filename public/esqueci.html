@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esqueci minha senha — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+</head>
+<body class="centro">
+<a class="ir-inicio" href="/">🏠 Início</a>
+<form id="f" class="cartao">
+  <h1><a href="/">AUEBA</a></h1>
+  <p class="sub">Esqueceu a senha? Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
+  <label for="email">E-mail</label>
+  <input id="email" type="email" autocomplete="email" autofocus required maxlength="254">
+  <button id="b" class="cheio">Mandar o link</button>
+  <div id="msg" class="msg" role="alert"></div>
+  <p class="nota"><a href="/entrar">← Voltar para entrar</a></p>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  $('b').disabled = true; $('msg').className = 'msg'; $('msg').textContent = '';
+  try {
+    const j = await (await fetch('/api/esqueci', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value.trim() }) })).json();
+    if (j.ok) { $('msg').className = 'msg boa'; $('msg').textContent = j.mensagem; return; }
+    $('msg').textContent = j.error || 'Não deu certo.';
+  } catch { $('msg').textContent = 'Sem conexão com o servidor.'; }
+  $('b').disabled = false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senha nova — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+</head>
+<body class="centro">
+<a class="ir-inicio" href="/">🏠 Início</a>
+<div class="cartao">
+  <h1><a href="/">AUEBA</a></h1>
+  <p id="carregando" class="sub">Conferindo o link...</p>
+  <div id="invalido" class="escondido">
+    <p class="msg" id="erroLink"></p>
+    <p class="nota"><a href="/esqueci">Pedir um link novo</a> · <a href="/entrar">Entrar</a></p>
+  </div>
+  <form id="f" class="escondido">
+    <p class="sub">Crie uma senha nova para a sua conta.</p>
+    <label for="senha">Senha nova <small>(pelo menos 8 caracteres)</small></label>
+    <input id="senha" type="password" autocomplete="new-password" required maxlength="200">
+    <label for="senha2">Repita a senha nova</label>
+    <input id="senha2" type="password" autocomplete="new-password" required maxlength="200">
+    <button id="b" class="cheio">Salvar a senha nova</button>
+    <div id="msg" class="msg" role="alert"></div>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const token = decodeURIComponent(location.pathname.split('/')[2] || '');
+(async () => {
+  let j;
+  try { j = await (await fetch('/api/redefinir/' + encodeURIComponent(token))).json(); } catch { j = { error: 'Sem conexão com o servidor.' }; }
+  $('carregando').classList.add('escondido');
+  if (!j.ok) { $('erroLink').textContent = j.error; $('invalido').classList.remove('escondido'); return; }
+  $('f').classList.remove('escondido'); $('senha').focus();
+})();
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('msg'); msg.className = 'msg'; msg.textContent = '';
+  if ($('senha').value.length < 8) { msg.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+  if ($('senha').value !== $('senha2').value) { msg.textContent = 'As duas senhas não são iguais.'; return; }
+  $('b').disabled = true;
+  try {
+    const j = await (await fetch('/api/redefinir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, senha: $('senha').value }) })).json();
+    if (j.ok) { msg.className = 'msg boa'; msg.textContent = 'Senha nova salva! Entrando...'; setTimeout(() => { location.href = '/jogar'; }, 1200); return; }
+    msg.textContent = j.error || 'Não deu certo.';
+  } catch { msg.textContent = 'Sem conexão com o servidor.'; }
+  $('b').disabled = false;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking da semana — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+<style>
+  .podio td { font-size: 17px; }
+  td.pos { width: 92px; white-space: nowrap; font-weight: 900; color: #9fb2d9; font-size: 18px; }
+  td.pts { text-align: right; font-weight: 800; color: #fde68a; font-size: 18px; }
+  tr.eu td { background: #ff7a0026; }
+  .minha { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 17px; }
+  .minha b.grande { font-size: 30px; color: #ff7a00; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="topo">
+    <h1><a href="/">AUEBA</a> <small>· 🏆 Ranking da semana</small></h1>
+    <div id="contaSlot"></div>
+  </div>
+  <div class="cartao largo">
+    <p class="sub" id="periodo" style="margin-bottom:14px">Carregando...</p>
+    <div class="caixa minha" id="minha"></div>
+    <h2>Os 20 primeiros</h2>
+    <div id="lista" class="sub">Carregando...</div>
+    <p class="nota"><b>Como somar pontos:</b> cada derrubada de outro jogador vale 1 ponto. No modo Defender Guaréba City, cada Bilus desintegrado também vale: Bilus e Bilinho 1, Cuspidor 2 e Bilão 5. Robôs de Treino não valem pontos.
+      O ranking zera toda <b>segunda-feira, à meia-noite</b> (horário de Brasília).<br><a href="/jogar">← Voltar para o jogo</a></p>
+  </div>
+</div>
+<script type="module">
+import '/conta.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dia = d => d.split('-').reverse().slice(0, 2).join('/');
+const MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' };
+const j = await (await fetch('/api/ranking', { cache: 'no-store' })).json();
+$('periodo').textContent = `Semana de ${dia(j.semana)} a ${dia(j.fim)}.`;
+$('minha').innerHTML = j.eu && j.eu.posicao
+  ? `<span>Sua posição: <b class="grande">${j.eu.posicao}º</b></span><span><b>${j.eu.pontos}</b> ponto${j.eu.pontos === 1 ? '' : 's'} nesta semana</span>`
+  : '<span>Você ainda não pontuou nesta semana. Entre numa sala e faça a primeira derrubada!</span>';
+$('lista').innerHTML = !j.top.length
+  ? '🏁 Ninguém pontuou ainda nesta semana.'
+  : '<table class="podio">' + j.top.map(l => `<tr class="${j.eu && l.apelido === j.eu.apelido ? 'eu' : ''}"><td class="pos">${MEDALHA[l.posicao] || ''} ${l.posicao}º</td><td>${esc(l.apelido)}</td><td class="pts">${l.pontos}</td></tr>`).join('') + '</table>';
+</script>
+</body>
+</html>

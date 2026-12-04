@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meus convites — AUEBA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo-conta.css">
+</head>
+<body>
+<div class="pagina">
+  <div class="topo">
+    <h1><a href="/">AUEBA</a> <small>· Meus convites</small></h1>
+    <div id="contaSlot"></div>
+  </div>
+
+  <div class="cartao largo">
+    <p class="sub" style="margin-bottom:12px">O AUEBA é só para convidados. Chame seus amigos para a tropa: cada convite é um <b>link</b> que vale <b>7 dias</b> e serve para <b>uma pessoa</b>.</p>
+    <div class="caixa" id="saldo">Carregando...</div>
+    <button id="gerar" style="margin-top:14px">✉️ Gerar convite</button>
+    <div id="novo" class="escondido" style="margin-top:14px">
+      <div class="caixa">
+        <b>Convite pronto!</b> Mande este link para quem você quer convidar:
+        <div class="link-convite"><input id="link" type="text" readonly><button id="copiar" class="cinza">Copiar</button></div>
+        <p class="sub" style="margin:10px 0 0;font-size:14px">⚠️ Guarde o link agora: depois de sair desta página, ele não aparece de novo. Se perder, cancele o convite abaixo e gere outro.</p>
+      </div>
+    </div>
+    <div id="msg" class="msg" role="alert"></div>
+
+    <h2>Convites que você gerou</h2>
+    <div id="lista" class="sub">Carregando...</div>
+    <p class="nota">Você começa com 5 convites e ganha <b>+1 por dia em que joga</b> (no máximo 5 guardados). Cancelar um convite que ninguém usou devolve ele para você.<br><a href="/jogar">← Voltar para o jogo</a></p>
+  </div>
+</div>
+<script type="module">
+import '/conta.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const data = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const NOMES = { pendente: 'Esperando', usado: 'Usado', vencido: 'Venceu', cancelado: 'Cancelado' };
+
+function mostrarSaldo(j) {
+  $('saldo').innerHTML = j.ilimitado
+    ? '🎟️ Você é administrador: tem <b>convites ilimitados</b>.'
+    : `🎟️ Você tem <b>${j.saldo}</b> de ${j.maximo} convites para gerar.`;
+  $('gerar').disabled = !j.ilimitado && j.saldo < 1;
+}
+async function carregar() {
+  const r = await fetch('/api/convites', { cache: 'no-store' });
+  if (r.status === 401) { location.href = '/entrar?volta=%2Fconvites'; return; }
+  const j = await r.json();
+  mostrarSaldo(j);
+  if (!j.convites.length) { $('lista').textContent = 'Você ainda não gerou nenhum convite.'; return; }
+  $('lista').innerHTML = '<table><tr><th>Gerado em</th><th>Situação</th><th>Quem entrou</th><th></th></tr>' + j.convites.map(c => `
+    <tr><td>${data(c.criado)}</td>
+    <td><span class="estado ${c.estado}">${NOMES[c.estado]}</span>${c.estado === 'pendente' ? ` <small class="sub">até ${data(c.expira)}</small>` : ''}</td>
+    <td>${c.convidado ? '👤 ' + esc(c.convidado) : '—'}</td>
+    <td>${c.estado === 'pendente' ? `<button class="cinza pequeno" data-cancelar="${c.id}">Cancelar</button>` : ''}</td></tr>`).join('') + '</table>';
+  document.querySelectorAll('[data-cancelar]').forEach(b => b.onclick = async () => {
+    if (!confirm('Cancelar este convite? O link para de funcionar e o convite volta para você.')) return;
+    const r = await fetch(`/api/convites/${b.dataset.cancelar}/cancelar`, { method: 'POST' });
+    const j = await r.json();
+    $('msg').className = 'msg' + (j.ok ? ' boa' : ''); $('msg').textContent = j.ok ? 'Convite cancelado.' : (j.error || 'Não deu certo.');
+    carregar();
+  });
+}
+$('gerar').onclick = async () => {
+  $('gerar').disabled = true; $('msg').textContent = '';
+  try {
+    const j = await (await fetch('/api/convites', { method: 'POST' })).json();
+    if (j.ok) { $('link').value = j.link; $('novo').classList.remove('escondido'); $('link').select(); }
+    else { $('msg').className = 'msg'; $('msg').textContent = j.error || 'Não deu certo.'; }
+  } catch { $('msg').textContent = 'Sem conexão com o servidor.'; }
+  carregar();
+};
+$('copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('link').value); } catch { $('link').select(); document.execCommand('copy'); }
+  $('copiar').textContent = '✅ Copiado'; setTimeout(() => { $('copiar').textContent = 'Copiar'; }, 1500);
+};
+carregar();
+</script>
+</body>
+</html>
