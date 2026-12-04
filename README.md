@@ -50,31 +50,75 @@
 
 ## Como rodar no seu computador
 
-Você vai precisar de:
-- **Node.js 18 ou mais novo** (https://nodejs.org);
-- **PostgreSQL** (https://www.postgresql.org/download), o banco de dados onde ficam as contas e os mapas.
+Você vai precisar de dois programas gratuitos:
+- **Node.js 18 ou mais novo**, que roda o servidor do jogo: https://nodejs.org (baixe a versão LTS);
+- **PostgreSQL 12 ou mais novo**, o banco de dados onde ficam as contas, o ranking e os mapas: https://www.postgresql.org/download
 
-1. Baixe o código: botão verde **Code → Download ZIP** (ou `git clone`), e descompacte.
-2. Crie um banco vazio chamado `aueba`. No terminal do PostgreSQL:
-   ```sql
-   CREATE DATABASE aueba;
-   ```
-3. Na pasta do jogo, instale a única biblioteca que ele usa (o `pg`, para falar com o banco) e gere o mapa da cidade:
-   ```bash
-   npm install
-   node ferramentas/gerar-guareba.mjs
-   ```
-4. Ligue o servidor, dizendo onde está o banco (troque usuário e senha pelos seus):
-   ```bash
-   # Linux e macOS
-   DATABASE_URL='postgresql://usuario:senha@localhost/aueba' node server.js
-   ```
-   ```powershell
-   # Windows (PowerShell)
-   $env:DATABASE_URL='postgresql://usuario:senha@localhost/aueba'; node server.js
-   ```
-   Na primeira vez, o servidor cria as tabelas sozinho e gera mais três mapas de exemplo.
-5. Abra **http://localhost:3000** e clique em **Jogar sem cadastro**. Outros computadores da mesma rede entram pelo endereço que aparece no terminal.
+### 1. Instale o PostgreSQL e crie um banco vazio
+
+O jogo só precisa de **um banco vazio**: na primeira vez que ligar, ele cria sozinho todas as tabelas e os mapas.
+
+**Windows e macOS:** use o instalador do site do PostgreSQL. Durante a instalação, ele pede uma **senha para o usuário `postgres`**. Anote, porque você vai usar essa senha logo abaixo. O instalador também traz o **pgAdmin**, um programa com janelas para mexer no banco. Para criar o banco:
+1. abra o **pgAdmin** e entre com a senha que você anotou;
+2. clique com o botão direito em **Databases → Create → Database...**;
+3. em **Database**, escreva `aueba` e clique em **Save**.
+
+**Linux (Debian, Ubuntu e parecidos):**
+```bash
+sudo apt install postgresql
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'escolha-uma-senha';"
+sudo -u postgres createdb aueba
+```
+
+### 2. Baixe o jogo
+
+Botão verde **Code → Download ZIP** nesta página (ou `git clone`). Descompacte e abra um terminal **dentro da pasta do jogo**.
+
+### 3. Instale e gere a cidade
+
+```bash
+npm install
+node ferramentas/gerar-guareba.mjs
+```
+O `npm install` baixa a única biblioteca que o jogo usa (o `pg`, que conversa com o banco). O segundo comando gera o mapa **Guaréba City**, usado pelo modo Defender Guaréba City.
+
+### 4. Ligue o servidor
+
+O jogo descobre onde está o banco pela variável `DATABASE_URL`, no formato:
+
+```
+postgresql://USUARIO:SENHA@localhost:5432/aueba
+```
+Com a instalação padrão, o usuário é `postgres` e a senha é a que você anotou. Exemplo com a senha `minhasenha`:
+
+```bash
+# Linux e macOS
+DATABASE_URL='postgresql://postgres:minhasenha@localhost:5432/aueba' node server.js
+```
+```powershell
+# Windows (PowerShell)
+$env:DATABASE_URL='postgresql://postgres:minhasenha@localhost:5432/aueba'; node server.js
+```
+Se a senha tiver símbolos como `@`, `#` ou `/`, troque a senha por uma só com letras e números (ou escreva o símbolo em código: `@` vira `%40`).
+
+Na primeira vez, o terminal mostra o servidor criando as tabelas e os mapas de exemplo. Quando aparecer **"AUEBA — servidor ligado na porta 3000"**, está pronto.
+
+### 5. Jogue
+
+Abra **http://localhost:3000** e clique em **Jogar sem cadastro**. Outros computadores da mesma rede entram pelo endereço que aparece no terminal (se não conseguirem, libere o Node.js no firewall do Windows).
+
+### Deu erro?
+
+As mensagens de banco aparecem depois de *"Não foi possível usar o banco de dados:"*.
+
+| Mensagem no terminal | O que fazer |
+|---|---|
+| `password authentication failed for user "postgres"` | A senha na `DATABASE_URL` está errada. Use a do usuário `postgres`, escolhida na instalação. |
+| `database "aueba" does not exist` | Falta criar o banco (passo 1). |
+| `connect ECONNREFUSED 127.0.0.1:5432` | O PostgreSQL não está ligado. No Windows, abra **Serviços** e inicie o serviço `postgresql`. |
+| `Falta a variável DATABASE_URL` | A variável não foi passada. Rode o comando do passo 4 inteiro, na mesma linha. |
+| `A porta 3000 já está em uso` | Outro programa usa a porta. Rode `node server.js 3001` e abra http://localhost:3001 |
+| O modo **Defender Guaréba City** diz que falta o mapa | Rode `node ferramentas/gerar-guareba.mjs` e ligue o servidor de novo. |
 
 **Conta de administrador** (para o painel em `/admin`, criar convites e editar mapas):
 ```bash
